@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useReducer, useMemo } from "react";
 import type { SortOption, ViewMode } from "@/features/workspace/shared/types";
 import { WorkspaceContext, WorkspaceDispatchContext } from "@/features/workspace/shared/context";
 import type { Board } from "@/shared/lib/types";
@@ -58,6 +58,7 @@ function reducer(state: {
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     const [state, dispatch] = useReducer(
         reducer,
+        // initial state here
         {
             searchQuery: "",
             sortBy: "recent",
@@ -66,8 +67,36 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
         }
     );
 
+    const filteredAndSortedBoards = useMemo(() => {
+        let result = [...state.boards];
+        if (state.searchQuery) {
+            const query = state.searchQuery.toLowerCase();
+            result = result.filter(board =>
+                board.title.toLowerCase().includes(query) ||
+                board.description?.toLowerCase().includes(query)
+            );
+        }
+
+        result.sort((a, b) => {
+            switch (state.sortBy) {
+                case 'az':
+                    return a.title.localeCompare(b.title);
+                case 'za':
+                    return b.title.localeCompare(a.title);
+                case 'recent':
+                    return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+                case 'oldest':
+                    return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+                default:
+                    return 0;
+            }
+        });
+
+        return result;
+    }, [state.boards, state.searchQuery, state.sortBy]);
+
     return (
-        <WorkspaceContext value={state}>
+        <WorkspaceContext value={{ ...state, boards: filteredAndSortedBoards }}>
             <WorkspaceDispatchContext value={dispatch}>
                 {children}
             </WorkspaceDispatchContext>

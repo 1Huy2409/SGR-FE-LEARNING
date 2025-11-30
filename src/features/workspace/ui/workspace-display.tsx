@@ -17,7 +17,6 @@ export function WorkspaceDisplay({
         viewMode,
         boards: filteredAndSortedBoards,
     } = useContext(WorkspaceContext);
-
     return (
         <>
             {/* Results Info */}
